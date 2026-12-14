@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Window
+    x:Class="app_one.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="app-one">
+
+    <Grid x:Name="RootGrid" Background="Black" RequestedTheme="Dark"
+          HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+        <!-- Your wallpaper, unmodified and aligned to the screen: it shows in the ring around the black body. -->
+        <Viewbox x:Name="WallpaperBox" Stretch="Fill" IsHitTestVisible="False">
+            <Canvas x:Name="WallpaperCanvas" Width="100" Height="30">
+                <Image x:Name="WallpaperImage" Stretch="UniformToFill" />
+                <Rectangle x:Name="WallpaperTint" Fill="Transparent" />
+            </Canvas>
+        </Viewbox>
+
+        <!-- Black body, inset from the window outline: the gap around it shows the wallpaper behind. -->
+        <!-- The Viewbox stretches the pixel-sized canvas to the window, whatever the display scaling. -->
+        <Viewbox x:Name="InnerBox" Stretch="Fill" IsHitTestVisible="False">
+            <Canvas x:Name="InnerCanvas" Width="100" Height="30">
+                <Path x:Name="InnerShape" Fill="Black" />
+            </Canvas>
+        </Viewbox>
+
+        <!-- Now playing, shown while collapsed: tiny cover + sliding "Artist - Song - time" text. -->
+        <Grid x:Name="CollapsedHost" IsHitTestVisible="False">
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="CollapsedRow" Height="30*" />
+                <RowDefinition x:Name="RestRow" Height="100*" />
+            </Grid.RowDefinitions>
+        <StackPanel x:Name="CollapsedContent" Orientation="Horizontal" Spacing="6"
+                    Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Visibility="Collapsed" IsHitTestVisible="False">
+            <Border x:Name="CoverBorder" Width="10" Height="10" CornerRadius="2" VerticalAlignment="Center">
+                <Border.Background>
+                    <ImageBrush x:Name="CoverBrush" Stretch="UniformToFill" />
+                </Border.Background>
+            </Border>
+            <Grid x:Name="MarqueeBox" Width="220" Height="12" VerticalAlignment="Center"
+                  SizeChanged="MarqueeBox_SizeChanged">
+                <Canvas>
+                    <TextBlock x:Name="MarqueeA" FontSize="9" Foreground="#D0D0D0" TextWrapping="NoWrap" />
+                    <TextBlock x:Name="MarqueeB" FontSize="9" Foreground="#D0D0D0" TextWrapping="NoWrap" />
+                </Canvas>
+                <!-- Black-to-clear gradients fade the text out at both edges. -->
+                <Rectangle HorizontalAlignment="Left" Width="18" IsHitTestVisible="False">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#FF000000" Offset="0" />
+                            <GradientStop Color="#00000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Rectangle HorizontalAlignment="Right" Width="18" IsHitTestVisible="False">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#00000000" Offset="0" />
+                            <GradientStop Color="#FF000000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+            </Grid>
+        </StackPanel>
+        </Grid>
+
+        <!-- Only shown (faded in) while the window is expanded: voice box on the left, music player on the right. -->
+        <Grid x:Name="ExpandedContent" Visibility="Collapsed" Opacity="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="230" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Voice box -->
+            <Grid Grid.Column="0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="MicButton" Grid.Column="0" Width="44" Height="44" CornerRadius="22"
+                        Padding="0" VerticalAlignment="Center" Click="MicButton_Click"
+                        ToolTipService.ToolTip="Talk to Claude">
+                    <FontIcon Glyph="&#xE720;" FontSize="18" />
+                </Button>
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" VerticalAlignment="Center">
+                    <TextBlock x:Name="ResponseText" Text="Tap the mic and speak."
+                               FontSize="12" Foreground="#CCCCCC" TextWrapping="Wrap" />
+                </ScrollViewer>
+            </Grid>
+
+            <Rectangle Grid.Column="1" Width="1" Fill="#333333" Margin="12,4,12,4" />
+
+            <!-- Music player -->
+            <Grid x:Name="MusicCard" Grid.Column="2" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border x:Name="CardCover" Grid.Column="0" Width="52" Height="52" CornerRadius="6"
+                        VerticalAlignment="Center">
+                    <Border.Background>
+                        <ImageBrush x:Name="CardCoverBrush" Stretch="UniformToFill" />
+                    </Border.Background>
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock x:Name="CardTitle" Text="Nothing playing" FontSize="12" FontWeight="SemiBold"
+                               Foreground="White" TextTrimming="CharacterEllipsis" Margin="0,0,24,0" />
+                    <TextBlock x:Name="CardArtist" Text="" FontSize="10.5" Foreground="#A0A0A0"
+                               TextTrimming="CharacterEllipsis" />
+                    <ProgressBar x:Name="CardProgress" Minimum="0" Maximum="1" Value="0"
+                                 Height="3" MinHeight="3" Margin="0,5,0,0" />
+                    <Grid>
+                        <TextBlock x:Name="CardPosition" Text="0:00" FontSize="9" Foreground="#808080"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center">
+                            <Button x:Name="PrevButton" Width="30" Height="24" Padding="0" Background="Transparent"
+                                    BorderThickness="0" Click="PrevButton_Click">
+                                <FontIcon Glyph="&#xE892;" FontSize="12" />
+                            </Button>
+                            <Button x:Name="PlayPauseButton" Width="30" Height="24" Padding="0" Background="Transparent"
+                                    BorderThickness="0" Click="PlayPauseButton_Click">
+                                <FontIcon x:Name="PlayPauseIcon" Glyph="&#xE768;" FontSize="14" />
+                            </Button>
+                            <Button x:Name="NextButton" Width="30" Height="24" Padding="0" Background="Transparent"
+                                    BorderThickness="0" Click="NextButton_Click">
+                                <FontIcon Glyph="&#xE893;" FontSize="12" />
+                            </Button>
+                        </StackPanel>
+                        <TextBlock x:Name="CardDuration" Text="0:00" FontSize="9" Foreground="#808080"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <Button x:Name="SettingsButton" Grid.Column="2" Width="24" Height="24" Padding="0"
+                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-4,0"
+                    Background="Transparent" BorderThickness="0" Click="SettingsButton_Click"
+                    ToolTipService.ToolTip="Settings">
+                <FontIcon Glyph="&#xE713;" FontSize="12" />
+            </Button>
+        </Grid>
+    </Grid>
+</Window>
